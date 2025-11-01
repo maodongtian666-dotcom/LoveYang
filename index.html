@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>特别的祝福 - 超级慢速的爱心</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: black; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .tip-window { position: fixed; width: 300px; height: 100px; box-sizing: border-box; padding: 10px; font-family: 'Microsoft YaHei', '微软雅黑', sans-serif; font-size: 14px; display: flex; justify-content: center; align-items: center; text-align: center; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); opacity: 0; transform: scale(0.8); transition: opacity 0.5s ease, transform 0.5s ease; z-index: 9999; }
+        .tip-window.show { opacity: 1; transform: scale(1); }
+        canvas { background-color: black; display: none; opacity: 0; transition: opacity 1s ease-in; }
+    </style>
+</head>
+<body>
+    <canvas id="heartCanvas"></canvas>
+    <script>
+        // PART 1: 祝福弹窗 (代码不变)
+        const tips = ['愿你三冬暖，春不寒，天黑有灯，下雨有伞，路上有良人相伴，一生被温柔以待。','愿你遍历山河，觉得人间值得，无论经历多少风雨，都能保持内心的澄澈与热爱。','愿你所求皆如愿，所行皆坦途，日子如熹光，温柔又明亮，每天都有小确幸相伴。','愿你被这个世界温柔以待，躲不过的惊吓都只是虚惊一场，收到的欢喜都恰如所期。','愿你往后余生，快乐是本能，幸福是常态，不为往事忧，只为余生笑，活得自在洒脱。','愿你有高跟鞋也有跑鞋，喝茶也喝酒，有勇敢的朋友，也有强大的对手，活出自己的精彩。','愿你眼中总有光芒，活成自己喜欢的模样，走过千山万水，归来仍是少年，初心不改。','愿你在迷茫时，坚信自己的珍贵，爱你所爱，行你所行，听从你心，无问西東，终会抵达。','愿你一生努力，一生被爱，想要的都拥有，得不到的都释怀，平安喜乐，顺遂无忧。','愿你如向日葵般，永远向阳而生，无论遇到什么困境，都能找到温暖的光芒与前行的力量。'];
+        const bgColors = ['lightpink', 'skyblue', 'lightgreen', 'lavender', 'lightyellow','plum', 'coral', 'bisque', 'aquamarine', 'mistyrose', 'honeydew','peachpuff', 'paleturquoise', 'lavenderblush', 'oldlace', 'lemonchiffon'];
+        function showWarnTip() {
+            const windowDiv = document.createElement('div'); windowDiv.className = 'tip-window';
+            const screenWidth = window.innerWidth, screenHeight = window.innerHeight;
+            const windowWidth = 300, windowHeight = 100;
+            const x = Math.floor(Math.random() * (screenWidth - windowWidth));
+            const y = Math.floor(Math.random() * (screenHeight - windowHeight));
+            windowDiv.style.left = x + 'px'; windowDiv.style.top = y + 'px';
+            const tip = tips[Math.floor(Math.random() * tips.length)];
+            const bg = bgColors[Math.floor(Math.random() * bgColors.length)];
+            windowDiv.textContent = tip; windowDiv.style.backgroundColor = bg;
+            document.body.appendChild(windowDiv);
+            setTimeout(() => { windowDiv.classList.add('show'); }, 10);
+            setTimeout(() => {
+                windowDiv.classList.remove('show');
+                windowDiv.addEventListener('transitionend', () => { windowDiv.remove(); });
+            }, 6000);
+        }
+
+        // PART 2: 爱心动画
+        const CANVAS_WIDTH = 840, CANVAS_HEIGHT = 680, CANVAS_CENTER_X = CANVAS_WIDTH / 2, CANVAS_CENTER_Y = CANVAS_HEIGHT / 2, IMAGE_ENLARGE = 11, HEART_COLOR = "#EEAEEE";
+        function heart_function(t, shrink_ratio = IMAGE_ENLARGE) { let x = 17 * (Math.sin(t) ** 3); let y = -(16 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); x *= shrink_ratio; y *= shrink_ratio; x += CANVAS_CENTER_X; y += CANVAS_CENTER_Y; return { x, y }; }
+        function scatter_inside(x, y, beta = 0.15) { const ratio_x = -beta * Math.log(Math.random()); const ratio_y = -beta * Math.log(Math.random()); const dx = ratio_x * (x - CANVAS_CENTER_X); const dy = ratio_y * (y - CANVAS_CENTER_Y); return { x: x - dx, y: y - dy }; }
+        function shrink(x, y, ratio) { const force = -1 / (((x - CANVAS_CENTER_X) ** 2 + (y - CANVAS_CENTER_Y) ** 2) ** 0.6); const dx = ratio * force * (x - CANVAS_CENTER_X); const dy = ratio * force * (y - CANVAS_CENTER_Y); return { x: x - dx, y: y - dy }; }
+        
+        // ======================= 修改这里 ========================
+        /**
+         * 自定义曲线函数，调整跳动周期
+         * @param p 参数
+         * @returns {number} 返回值
+         */
+        function curve(p) {
+            // 将 sin() 中的频率参数改为一个很小的小数，比如 0.25，即可实现超级慢速
+            return 2 * (2 * Math.sin(0.25 * p)) / (2 * Math.PI);
+        }
+        // ======================= 修改结束 ========================
+
+        class Heart {
+            constructor(generate_frame = 20) { this._points = new Set(); this._edge_diffusion_points = new Set(); this._center_diffusion_points = new Set(); this.all_points = {}; this.generate_frame = generate_frame; this.build(2000); for (let frame = 0; frame < generate_frame; frame++) { this.calc(frame); } }
+            build(number) { for (let i = 0; i < number; i++) { const t = Math.random() * 2 * Math.PI; const { x, y } = heart_function(t); this._points.add({ x: Math.floor(x), y: Math.floor(y) }); } const point_list_arr = Array.from(this._points); for (const point of point_list_arr) { for (let i = 0; i < 3; i++) { const { x, y } = scatter_inside(point.x, point.y, 0.05); this._edge_diffusion_points.add({ x: Math.floor(x), y: Math.floor(y) }); } } for (let i = 0; i < 10000; i++) { const random_point = point_list_arr[Math.floor(Math.random() * point_list_arr.length)]; const { x, y } = scatter_inside(random_point.x, random_point.y, 0.27); this._center_diffusion_points.add({ x: Math.floor(x), y: Math.floor(y) }); } }
+            calc_position(x, y, ratio) { const force = 1 / (((x - CANVAS_CENTER_X) ** 2 + (y - CANVAS_CENTER_Y) ** 2) ** 0.420); const dx = ratio * force * (x - CANVAS_CENTER_X) + (Math.random() * 2 - 1); const dy = ratio * force * (y - CANVAS_CENTER_Y) + (Math.random() * 2 - 1); return { x: x - dx, y: y - dy }; }
+            calc(generate_frame) { const ratio = 15 * curve(generate_frame / 10 * Math.PI); const halo_radius = Math.floor(4 + 6 * (1 + curve(generate_frame / 10 * Math.PI))); const halo_number = Math.floor(3000 + 4000 * Math.abs(curve(generate_frame / 10 * Math.PI) ** 2)); let all_points = []; let heart_halo_point = new Set(); for (let i = 0; i < halo_number; i++) { const t = Math.random() * 2 * Math.PI; let { x, y } = heart_function(t, -15); let s = shrink(x, y, halo_radius); x = s.x; y = s.y; const key = `${Math.floor(x)},${Math.floor(y)}`; if (heart_halo_point.has(key)) continue; heart_halo_point.add(key); x += Math.random() * 120 - 60; y += Math.random() * 120 - 60; const size = [1, 1, 2][Math.floor(Math.random() * 3)]; all_points.push({ x, y, size }); all_points.push({ x: x+20, y: y+20, size }); all_points.push({ x: x-20, y: y-20, size }); all_points.push({ x: x+20, y: y-20, size }); all_points.push({ x: x-20, y: y+20, size }); } const calc_and_push = (points, size_rand_func) => { for (const point of points) { const { x, y } = this.calc_position(point.x, point.y, ratio); const size = size_rand_func(); all_points.push({ x, y, size }); } }; calc_and_push(this._points, () => Math.floor(Math.random() * 3) + 1); calc_and_push(this._edge_diffusion_points, () => Math.floor(Math.random() * 2) + 1); calc_and_push(this._center_diffusion_points, () => Math.floor(Math.random() * 2) + 1); this.all_points[generate_frame] = all_points; }
+            render(ctx, frame) { ctx.fillStyle = HEART_COLOR; for (const p of this.all_points[frame % this.generate_frame]) { ctx.fillRect(p.x, p.y, p.size, p.size); } }
+        }
+
+        // PART 3: 主执行流程 (代码不变)
+        document.addEventListener('DOMContentLoaded', () => {
+            function runPopupWindowEffect() { const windowCount = 100, creationInterval = 30, windowDuration = 6000; for (let i = 0; i < windowCount; i++) { setTimeout(showWarnTip, i * creationInterval); } const totalDuration = ((windowCount - 1) * creationInterval) + windowDuration; setTimeout(runHeartAnimation, totalDuration + 500); }
+            function runHeartAnimation() { const canvas = document.getElementById('heartCanvas'); const ctx = canvas.getContext('2d'); canvas.width = CANVAS_WIDTH; canvas.height = CANVAS_HEIGHT; canvas.style.display = 'block'; setTimeout(() => { canvas.style.opacity = 1; }, 100); ctx.fillStyle = 'white'; ctx.font = '20px Arial'; ctx.textAlign = 'center'; ctx.fillText('正在为你生成爱心...', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2); setTimeout(() => { console.log("正在生成爱心, 请稍候..."); const heart = new Heart(); console.log("生成完毕, 开始绘制!"); let frame = 0; function draw() { ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT); heart.render(ctx, frame); frame++; requestAnimationFrame(draw); } draw(); }, 200); }
+            runPopupWindowEffect();
+        });
+    </script>
+</body>
+</html>
